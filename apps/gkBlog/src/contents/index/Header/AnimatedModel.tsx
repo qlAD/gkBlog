@@ -2,18 +2,19 @@
 import { useGLTF } from "@react-three/drei";
 import { useFrame } from "@react-three/fiber";
 import { useMemo, useRef } from "react";
-import type { Object3D } from "three";
 
 import {
   AnimationState,
   ClipName,
-  JointName,
-  JointRotation,
   clips,
   createClipScheduler,
   easings,
+  JointName,
+  JointRotation,
   samplePose,
 } from "./modelAnimations";
+
+import type { Object3D } from "three";
 
 const JOINT_NODE_NAMES: Record<JointName, string> = {
   head: "Head",

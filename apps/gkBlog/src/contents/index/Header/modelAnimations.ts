@@ -282,7 +282,7 @@ export const clips: Record<ClipName, Clip> = {
             rightLeg: { x: 0.2 },
             leftLeg: { x: 0.2 },
           },
-          root: { y: -0.18, scaleY: 0.86 },
+          root: { y: -0.16, scaleY: 0.88 },
         },
         easing: "easeInOutCubic",
       },
@@ -294,7 +294,7 @@ export const clips: Record<ClipName, Clip> = {
             leftArm: { z: -2.6 },
             head: { x: -0.1 },
           },
-          root: { y: 0.55, scaleY: 1.1 },
+          root: { y: 0.45, scaleY: 1.06 },
         },
         easing: "easeOutCubic",
       },
@@ -360,13 +360,13 @@ export const clips: Record<ClipName, Clip> = {
 };
 
 export const cameraPresets: Record<ClipName, CameraPreset> = {
-  idle: { position: [0, 0, 4], lookAt: [0, 0, 0] },
-  lookAround: { position: [0, 0.05, 3.85], lookAt: [0, 0.05, 0] },
-  wave: { position: [0.35, 0.1, 3.6], lookAt: [0.05, 0.1, 0] },
-  jog: { position: [0, 0.05, 3.8], lookAt: [0, 0.05, 0] },
-  jump: { position: [0, -0.2, 4.15], lookAt: [0, 0.2, 0] },
-  dance: { position: [0.6, 0.1, 3.7], lookAt: [0, 0, 0] },
-  stretch: { position: [0, 0.15, 3.9], lookAt: [0, 0.15, 0] },
+  idle: { position: [0, 0, 4.9], lookAt: [0, 0, 0] },
+  lookAround: { position: [0, 0.05, 4.85], lookAt: [0, 0.03, 0] },
+  wave: { position: [0.35, 0.1, 5.3], lookAt: [0.05, 0.08, 0] },
+  jog: { position: [0, 0.05, 5.0], lookAt: [0, 0.03, 0] },
+  jump: { position: [0, -0.1, 6.25], lookAt: [0, 0.22, 0] },
+  dance: { position: [0.55, 0.1, 5.4], lookAt: [0, 0.05, 0] },
+  stretch: { position: [0, 0.15, 5.3], lookAt: [0, 0.12, 0] },
 };
 
 const jointNames: JointName[] = [
