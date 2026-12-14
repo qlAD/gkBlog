@@ -23,7 +23,12 @@ export interface JointRotation {
 }
 
 export interface RootTransform {
+  x?: number;
   y?: number;
+  z?: number;
+  rotX?: number;
+  rotY?: number;
+  rotZ?: number;
   scaleY?: number;
 }
 
@@ -38,7 +43,9 @@ export type EasingName =
   | "easeOutCubic"
   | "easeInCubic"
   | "easeOutBack"
-  | "easeOutElastic";
+  | "easeOutElastic"
+  | "easeInBack"
+  | "easeInOutSine";
 
 export interface Keyframe {
   time: number;
@@ -56,7 +63,15 @@ export interface Clip {
 
 export interface SampledPose {
   joints: Record<JointName, JointRotation>;
-  root: { y: number; scaleY: number };
+  root: {
+    x: number;
+    y: number;
+    z: number;
+    rotX: number;
+    rotY: number;
+    rotZ: number;
+    scaleY: number;
+  };
 }
 
 export interface AnimationState {
@@ -67,6 +82,13 @@ export interface AnimationState {
 export interface CameraPreset {
   position: [number, number, number];
   lookAt: [number, number, number];
+}
+
+export interface CameraKeyframe {
+  time: number;
+  position: [number, number, number];
+  lookAt: [number, number, number];
+  easing?: EasingName;
 }
 
 const clamp01 = (t: number) => Math.min(1, Math.max(0, t));
@@ -93,166 +115,328 @@ export const easings: Record<EasingName, (t: number) => number> = {
     if (c === 0 || c === 1) return c;
     return 2 ** (-10 * c) * Math.sin((c * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
   },
+  easeInBack: (t) => {
+    const c = clamp01(t);
+    const c1 = 1.70158;
+    const c3 = c1 + 1;
+    return c3 * c * c * c - c1 * c * c;
+  },
+  easeInOutSine: (t) => -(Math.cos(Math.PI * clamp01(t)) - 1) / 2,
 };
 
-const JOG_ARM = 0.7;
-const JOG_LEG = 0.75;
-
-function buildJogKeys(): Keyframe[] {
+function buildRunKeys(): Keyframe[] {
   const keys: Keyframe[] = [{ time: 0, pose: {} }];
+  const start = 0.28;
+  const stride = 0.36;
   for (let i = 0; i < 4; i += 1) {
-    const t = i * 0.8;
+    const t = start + i * stride;
+    const forward = i % 2 === 0;
     keys.push({
-      time: t + 0.2,
+      time: t,
+      pose: {
+        joints: forward
+          ? {
+              rightLeg: { x: 0.85, z: 0.05 },
+              leftLeg: { x: -0.65 },
+              rightArm: { x: -0.85, z: 0.12 },
+              leftArm: { x: 0.9, z: -0.12 },
+              head: { x: 0.2 },
+            }
+          : {
+              leftLeg: { x: 0.85, z: -0.05 },
+              rightLeg: { x: -0.65 },
+              leftArm: { x: -0.85, z: -0.12 },
+              rightArm: { x: 0.9, z: 0.12 },
+              head: { x: 0.2 },
+            },
+        root: {
+          rotX: -0.3,
+          rotY: forward ? 0.1 : -0.1,
+          y: 0.09,
+          scaleY: 1.03,
+        },
+      },
+      easing: i === 0 ? "easeOutCubic" : "easeInOutCubic",
+    });
+    keys.push({
+      time: t + stride / 2,
       pose: {
         joints: {
-          rightLeg: { x: -JOG_LEG },
-          leftLeg: { x: JOG_LEG },
-          rightArm: { x: JOG_ARM },
-          leftArm: { x: -JOG_ARM },
+          rightLeg: { x: 0.1 },
+          leftLeg: { x: 0.1 },
+          rightArm: { x: forward ? 0.05 : -0.05 },
+          leftArm: { x: forward ? -0.05 : 0.05 },
+          head: { x: 0.18 },
         },
-        root: { y: 0.06 },
+        root: { rotX: -0.28, y: 0.02, scaleY: 1.01 },
       },
+      easing: "easeInOutCubic",
     });
-    keys.push({ time: t + 0.4, pose: { root: { y: 0 } } });
-    keys.push({
-      time: t + 0.6,
-      pose: {
-        joints: {
-          rightLeg: { x: JOG_LEG },
-          leftLeg: { x: -JOG_LEG },
-          rightArm: { x: -JOG_ARM },
-          leftArm: { x: JOG_ARM },
-        },
-        root: { y: 0.06 },
-      },
-    });
-    keys.push({ time: t + 0.8, pose: { root: { y: 0 } } });
   }
+  keys.push({
+    time: 2.0,
+    pose: {
+      joints: {
+        rightLeg: { x: 0.2 },
+        leftLeg: { x: -0.15 },
+        rightArm: { x: 0.15 },
+        leftArm: { x: -0.1 },
+      },
+      root: { rotX: -0.08, y: 0, scaleY: 0.97 },
+    },
+    easing: "easeOutCubic",
+  });
+  keys.push({ time: 2.4, pose: {}, easing: "easeInOutCubic" });
   return keys;
 }
 
 function buildDanceKeys(): Keyframe[] {
-  const keys: Keyframe[] = [{ time: 0, pose: {} }];
-  for (let i = 0; i < 4; i += 1) {
-    const t = i * 0.9;
-    const rightUp = i % 2 === 0;
-    keys.push({
-      time: t + 0.45,
+  const beatPose = (right: boolean): Pose => ({
+    joints: right
+      ? {
+          rightArm: { z: 2.2, x: 0.6 },
+          leftArm: { z: 0.4, x: 0.8 },
+          rightLeg: { x: 0.35, z: 0.12 },
+          leftLeg: { x: -0.15 },
+          head: { z: 0.15, y: 0.2 },
+        }
+      : {
+          leftArm: { z: -2.2, x: 0.6 },
+          rightArm: { z: -0.4, x: 0.8 },
+          leftLeg: { x: 0.35, z: -0.12 },
+          rightLeg: { x: -0.15 },
+          head: { z: -0.15, y: -0.2 },
+        },
+    root: {
+      x: right ? 0.12 : -0.12,
+      y: 0.04,
+      rotY: right ? 0.3 : -0.3,
+      rotZ: right ? 0.14 : -0.14,
+      scaleY: 1.02,
+    },
+  });
+  const settlePose = (right: boolean): Pose => ({
+    joints: right
+      ? {
+          rightArm: { z: 2.0, x: 0.55 },
+          leftArm: { z: 0.3, x: 0.7 },
+          head: { z: 0.1, y: 0.15 },
+        }
+      : {
+          leftArm: { z: -2.0, x: 0.55 },
+          rightArm: { z: -0.3, x: 0.7 },
+          head: { z: -0.1, y: -0.15 },
+        },
+    root: {
+      x: right ? 0.08 : -0.08,
+      y: 0,
+      rotY: right ? 0.25 : -0.25,
+      rotZ: right ? 0.1 : -0.1,
+      scaleY: 0.98,
+    },
+  });
+  return [
+    { time: 0, pose: {} },
+    {
+      time: 0.22,
+      pose: { root: { scaleY: 0.96, rotZ: 0.04 } },
+      easing: "easeInOutCubic",
+    },
+    { time: 0.55, pose: beatPose(true), easing: "easeOutBack" },
+    { time: 0.95, pose: settlePose(true), easing: "easeInOutCubic" },
+    { time: 1.35, pose: beatPose(false), easing: "easeOutBack" },
+    { time: 1.75, pose: settlePose(false), easing: "easeInOutCubic" },
+    { time: 2.15, pose: beatPose(true), easing: "easeOutBack" },
+    { time: 2.55, pose: settlePose(true), easing: "easeInOutCubic" },
+    {
+      time: 2.85,
       pose: {
         joints: {
-          rightArm: rightUp ? { z: 2.4, x: -0.15 } : { z: 0.3 },
-          leftArm: rightUp ? { z: -0.3 } : { z: -2.4, x: -0.15 },
-          head: { z: rightUp ? 0.25 : -0.25 },
-          rightLeg: { x: rightUp ? -0.35 : 0.1 },
-          leftLeg: { x: rightUp ? 0.1 : -0.35 },
+          rightArm: { z: 2.4, x: 0.4 },
+          leftArm: { z: -2.4, x: 0.4 },
+          head: { x: -0.1 },
         },
-        root: { y: 0.08 },
+        root: { rotY: 0.5, y: 0.05, scaleY: 1.04 },
       },
-    });
-    keys.push({ time: t + 0.9, pose: { root: { y: 0 } } });
-  }
-  return keys;
+      easing: "easeOutBack",
+    },
+    { time: 3.2, pose: {}, easing: "easeInOutCubic" },
+  ];
 }
 
 export const clips: Record<ClipName, Clip> = {
   idle: {
     name: "idle",
-    duration: 4,
+    duration: 4.8,
     loop: true,
     restAfter: 0,
     keys: [
       { time: 0, pose: {} },
       {
-        time: 2,
+        time: 1.2,
         pose: {
           joints: {
-            head: { x: 0.04 },
-            rightArm: { z: 0.07 },
-            leftArm: { z: -0.07 },
+            head: { x: 0.03, y: -0.08 },
+            rightArm: { z: 0.08 },
+            leftArm: { z: -0.08 },
           },
-          root: { scaleY: 1.015 },
+          root: { x: 0.05, rotZ: 0.05, scaleY: 1.016 },
         },
-        easing: "easeInOutCubic",
+        easing: "easeInOutSine",
       },
-      { time: 4, pose: {}, easing: "easeInOutCubic" },
+      {
+        time: 2.4,
+        pose: { root: { scaleY: 1.008 } },
+        easing: "easeInOutSine",
+      },
+      {
+        time: 3.6,
+        pose: {
+          joints: {
+            head: { x: -0.02, y: 0.1 },
+            rightArm: { z: 0.03, x: 0.06 },
+            leftArm: { z: -0.1, x: -0.05 },
+          },
+          root: { x: -0.05, rotZ: -0.05, scaleY: 1.012 },
+        },
+        easing: "easeInOutSine",
+      },
+      { time: 4.8, pose: {}, easing: "easeInOutSine" },
     ],
   },
   lookAround: {
     name: "lookAround",
-    duration: 3.2,
+    duration: 2.8,
     loop: false,
-    restAfter: 0.6,
-    keys: [
-      { time: 0, pose: {} },
-      {
-        time: 0.9,
-        pose: { joints: { head: { y: -0.55, z: 0.08 } } },
-        easing: "easeOutBack",
-      },
-      {
-        time: 1.4,
-        pose: { joints: { head: { y: -0.55, z: 0.08 } } },
-        easing: "linear",
-      },
-      {
-        time: 2.3,
-        pose: { joints: { head: { y: 0.55, z: -0.08 } } },
-        easing: "easeInOutCubic",
-      },
-      {
-        time: 2.8,
-        pose: { joints: { head: { y: 0.55, z: -0.08 } } },
-        easing: "linear",
-      },
-      { time: 3.2, pose: {}, easing: "easeInOutCubic" },
-    ],
-  },
-  wave: {
-    name: "wave",
-    duration: 2.4,
-    loop: false,
-    restAfter: 0.5,
+    restAfter: 0.45,
     keys: [
       { time: 0, pose: {} },
       {
         time: 0.45,
         pose: {
           joints: {
-            rightArm: { z: 2.35, x: -0.15 },
-            leftArm: { z: -0.05 },
-            head: { z: 0.15 },
+            head: { y: 0.55, z: 0.06 },
+            rightArm: { x: 0.25 },
+            leftArm: { x: -0.1 },
           },
+          root: { rotX: -0.12, rotY: 0.12, x: 0.03 },
         },
         easing: "easeOutBack",
       },
       {
-        time: 0.9,
-        pose: {
-          joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } },
-        },
-        easing: "easeInOutCubic",
-      },
-      {
-        time: 1.3,
-        pose: { joints: { rightArm: { z: 2.15, x: -0.1 }, head: { z: 0.14 } } },
-        easing: "easeInOutCubic",
-      },
-      {
-        time: 1.7,
-        pose: {
-          joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } },
-        },
-        easing: "easeInOutCubic",
-      },
-      {
-        time: 2.0,
+        time: 1.15,
         pose: {
           joints: {
-            rightArm: { z: 2.35, x: -0.15 },
-            leftArm: { z: -0.05 },
-            head: { z: 0.15 },
+            head: { y: 0.85, z: 0.05 },
+            rightArm: { x: 0.3 },
+            leftArm: { x: -0.1 },
           },
+          root: { rotX: -0.14, rotY: 0.25, x: 0.04 },
+        },
+        easing: "easeInOutCubic",
+      },
+      {
+        time: 1.65,
+        pose: {
+          joints: {
+            head: { y: -0.85, z: -0.05 },
+            rightArm: { x: -0.1 },
+            leftArm: { x: 0.3 },
+          },
+          root: { rotX: -0.12, rotY: -0.22, x: -0.03 },
+        },
+        easing: "easeInOutCubic",
+      },
+      {
+        time: 2.05,
+        pose: {
+          joints: {
+            head: { y: -0.85, z: -0.05 },
+            rightArm: { x: -0.1 },
+            leftArm: { x: 0.3 },
+          },
+          root: { rotX: -0.12, rotY: -0.25, x: -0.03 },
+        },
+        easing: "linear",
+      },
+      { time: 2.8, pose: {}, easing: "easeInOutCubic" },
+    ],
+  },
+  wave: {
+    name: "wave",
+    duration: 2.4,
+    loop: false,
+    restAfter: 0.45,
+    keys: [
+      { time: 0, pose: {} },
+      {
+        time: 0.35,
+        pose: {
+          joints: {
+            rightArm: { x: 0.25, z: 0.15 },
+            head: { z: 0.05 },
+          },
+          root: { rotZ: 0.05, rotX: -0.05 },
+        },
+        easing: "easeInOutCubic",
+      },
+      {
+        time: 0.7,
+        pose: {
+          joints: {
+            rightArm: { z: 2.5, x: 0.45 },
+            leftArm: { z: -0.18, x: -0.1 },
+            head: { z: -0.14, y: 0.1 },
+          },
+          root: { rotZ: -0.12, rotX: -0.06, x: 0.06, scaleY: 1.02 },
+        },
+        easing: "easeOutBack",
+      },
+      {
+        time: 1.05,
+        pose: {
+          joints: {
+            rightArm: { z: 2.85, x: 0.4 },
+            leftArm: { z: -0.18, x: -0.1 },
+            head: { z: -0.16, y: 0.1 },
+          },
+          root: { rotZ: -0.14, rotX: -0.06, x: 0.07, scaleY: 1.02 },
+        },
+        easing: "easeInOutSine",
+      },
+      {
+        time: 1.35,
+        pose: {
+          joints: {
+            rightArm: { z: 2.35, x: 0.5 },
+            leftArm: { z: -0.18, x: -0.1 },
+            head: { z: -0.11, y: 0.1 },
+          },
+          root: { rotZ: -0.1, rotX: -0.06, x: 0.05, scaleY: 1.02 },
+        },
+        easing: "easeInOutSine",
+      },
+      {
+        time: 1.65,
+        pose: {
+          joints: {
+            rightArm: { z: 2.85, x: 0.4 },
+            leftArm: { z: -0.18, x: -0.1 },
+            head: { z: -0.16, y: 0.1 },
+          },
+          root: { rotZ: -0.14, rotX: -0.06, x: 0.07, scaleY: 1.02 },
+        },
+        easing: "easeInOutSine",
+      },
+      {
+        time: 1.95,
+        pose: {
+          joints: {
+            rightArm: { z: 2.5, x: 0.45 },
+            leftArm: { z: -0.18, x: -0.1 },
+            head: { z: -0.14, y: 0.1 },
+          },
+          root: { rotZ: -0.12, rotX: -0.06, x: 0.06, scaleY: 1.02 },
         },
         easing: "easeInOutCubic",
       },
@@ -261,40 +445,56 @@ export const clips: Record<ClipName, Clip> = {
   },
   jog: {
     name: "jog",
-    duration: 3.2,
+    duration: 2.4,
     loop: false,
-    restAfter: 0.5,
-    keys: buildJogKeys(),
+    restAfter: 0.45,
+    keys: buildRunKeys(),
   },
   jump: {
     name: "jump",
-    duration: 1.7,
+    duration: 2.2,
     loop: false,
-    restAfter: 0.6,
+    restAfter: 0.55,
     keys: [
       { time: 0, pose: {} },
       {
         time: 0.35,
         pose: {
           joints: {
-            rightArm: { x: 0.4, z: 0.1 },
-            leftArm: { x: 0.4, z: -0.1 },
-            rightLeg: { x: 0.2 },
-            leftLeg: { x: 0.2 },
+            rightArm: { x: -0.9, z: 0.15 },
+            leftArm: { x: -0.9, z: -0.15 },
+            rightLeg: { x: 0.25 },
+            leftLeg: { x: 0.25 },
+            head: { x: 0.15 },
           },
-          root: { y: -0.16, scaleY: 0.88 },
+          root: { scaleY: 0.8, rotX: -0.15 },
         },
         easing: "easeInOutCubic",
       },
       {
-        time: 0.8,
+        time: 0.55,
         pose: {
           joints: {
-            rightArm: { z: 2.6 },
-            leftArm: { z: -2.6 },
+            rightArm: { x: 1.8 },
+            leftArm: { x: 1.8 },
+            rightLeg: { x: -0.1 },
+            leftLeg: { x: -0.1 },
+          },
+          root: { y: 0.15, scaleY: 1.1, rotX: -0.05 },
+        },
+        easing: "easeOutCubic",
+      },
+      {
+        time: 0.85,
+        pose: {
+          joints: {
+            rightArm: { x: 2.4, z: 0.35 },
+            leftArm: { x: 2.4, z: -0.35 },
+            rightLeg: { x: 0.75 },
+            leftLeg: { x: 0.45 },
             head: { x: -0.1 },
           },
-          root: { y: 0.45, scaleY: 1.06 },
+          root: { y: 0.55, scaleY: 1.06, rotX: 0.05 },
         },
         easing: "easeOutCubic",
       },
@@ -302,71 +502,286 @@ export const clips: Record<ClipName, Clip> = {
         time: 1.05,
         pose: {
           joints: {
-            rightArm: { z: 0.9 },
-            leftArm: { z: -0.9 },
+            rightArm: { z: 1.6, x: 0.3 },
+            leftArm: { z: -1.6, x: 0.3 },
+            rightLeg: { x: 0.2 },
+            leftLeg: { x: -0.1 },
           },
-          root: { y: -0.1, scaleY: 0.9 },
+          root: { y: 0.3, scaleY: 1.04 },
+        },
+        easing: "easeInCubic",
+      },
+      {
+        time: 1.22,
+        pose: {
+          joints: {
+            rightArm: { z: 1.1, x: 0.1 },
+            leftArm: { z: -1.1, x: 0.1 },
+            rightLeg: { x: 0.35 },
+            leftLeg: { x: 0.35 },
+            head: { x: 0.1 },
+          },
+          root: { y: 0, scaleY: 0.78, rotX: -0.2 },
         },
         easing: "easeOutCubic",
       },
       {
-        time: 1.7,
-        pose: { root: { y: 0, scaleY: 1 } },
-        easing: "easeOutElastic",
+        time: 1.55,
+        pose: {
+          joints: {
+            rightArm: { z: 0.5, x: 0.2 },
+            leftArm: { z: -0.9, x: 0.1 },
+            rightLeg: { x: 0.1 },
+            leftLeg: { x: 0.1 },
+            head: { y: 0.15 },
+          },
+          root: { scaleY: 1.05, rotX: -0.05 },
+        },
+        easing: "easeOutBack",
       },
+      { time: 2.2, pose: {}, easing: "easeInOutCubic" },
     ],
   },
   dance: {
     name: "dance",
-    duration: 3.6,
+    duration: 3.2,
     loop: false,
     restAfter: 0.5,
     keys: buildDanceKeys(),
   },
   stretch: {
     name: "stretch",
-    duration: 2.8,
+    duration: 2.6,
     loop: false,
-    restAfter: 0.5,
+    restAfter: 0.45,
     keys: [
       { time: 0, pose: {} },
       {
-        time: 1.2,
+        time: 0.35,
         pose: {
           joints: {
-            rightArm: { z: 2.7 },
-            leftArm: { z: -2.7 },
-            head: { x: -0.3 },
+            rightArm: { x: -0.3, z: 0.1 },
+            leftArm: { x: -0.3, z: -0.1 },
           },
-          root: { scaleY: 1.06 },
+          root: { scaleY: 0.94, rotX: -0.05 },
         },
         easing: "easeInOutCubic",
       },
       {
-        time: 1.8,
+        time: 1.0,
         pose: {
           joints: {
-            rightArm: { z: 2.7 },
-            leftArm: { z: -2.7 },
-            head: { x: -0.3 },
+            rightArm: { x: 2.7, z: 0.55 },
+            leftArm: { x: 2.7, z: -0.55 },
+            head: { x: 0.25 },
           },
-          root: { scaleY: 1.06 },
+          root: { scaleY: 1.08, rotX: 0.14 },
         },
-        easing: "linear",
+        easing: "easeOutBack",
       },
-      { time: 2.8, pose: {}, easing: "easeInOutCubic" },
+      {
+        time: 1.5,
+        pose: {
+          joints: {
+            rightArm: { x: 2.8, z: 0.55 },
+            leftArm: { x: 2.8, z: -0.55 },
+            head: { x: 0.25 },
+          },
+          root: { scaleY: 1.08, rotX: 0.14, rotZ: 0.05 },
+        },
+        easing: "easeInOutSine",
+      },
+      { time: 2.6, pose: {}, easing: "easeInOutCubic" },
     ],
   },
 };
 
+export const cameraTracks: Record<ClipName, CameraKeyframe[]> = {
+  idle: [
+    {
+      time: 0,
+      position: [0.2, -0.25, 5.7],
+      lookAt: [0, 0.08, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 2.4,
+      position: [-0.15, -0.08, 5.5],
+      lookAt: [0, 0.02, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 4.8,
+      position: [0.2, -0.25, 5.7],
+      lookAt: [0, 0.08, 0],
+      easing: "easeInOutSine",
+    },
+  ],
+  lookAround: [
+    {
+      time: 0,
+      position: [0, -0.15, 5.7],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 1.4,
+      position: [0.6, -0.1, 5.6],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 2.8,
+      position: [0, -0.15, 5.7],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+  wave: [
+    {
+      time: 0,
+      position: [0, -0.15, 5.7],
+      lookAt: [0, 0, 0],
+      easing: "easeOutCubic",
+    },
+    {
+      time: 0.8,
+      position: [0.35, 0, 5.15],
+      lookAt: [-0.1, 0.15, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 1.9,
+      position: [0.25, 0, 5.25],
+      lookAt: [-0.08, 0.12, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 2.4,
+      position: [0, -0.15, 5.7],
+      lookAt: [0, 0, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+  jog: [
+    {
+      time: 0,
+      position: [0, -0.2, 5.8],
+      lookAt: [0, 0, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 1.2,
+      position: [1.3, -0.05, 5.5],
+      lookAt: [0, 0, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 2.4,
+      position: [0, -0.2, 5.8],
+      lookAt: [0, 0, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+  jump: [
+    {
+      time: 0,
+      position: [0, -0.3, 5.9],
+      lookAt: [0, 0, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 0.35,
+      position: [0, -0.35, 5.8],
+      lookAt: [0, 0, 0],
+      easing: "easeOutCubic",
+    },
+    {
+      time: 0.85,
+      position: [0, 0.3, 6.5],
+      lookAt: [0, 0.55, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 1.22,
+      position: [0, -0.35, 5.9],
+      lookAt: [0, 0.02, 0],
+      easing: "easeOutCubic",
+    },
+    {
+      time: 2.2,
+      position: [0, -0.25, 5.8],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+  dance: [
+    {
+      time: 0,
+      position: [0.4, -0.1, 5.6],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 0.9,
+      position: [-0.7, -0.15, 5.4],
+      lookAt: [0, 0.02, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 1.8,
+      position: [0.7, -0.15, 5.4],
+      lookAt: [0, 0.02, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 2.7,
+      position: [-0.5, -0.1, 5.5],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutSine",
+    },
+    {
+      time: 3.2,
+      position: [0.4, -0.1, 5.6],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+  stretch: [
+    {
+      time: 0,
+      position: [0, -0.2, 5.7],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 1.2,
+      position: [0, 0.1, 6.1],
+      lookAt: [0, 0.25, 0],
+      easing: "easeInOutCubic",
+    },
+    {
+      time: 2.6,
+      position: [0, -0.2, 5.7],
+      lookAt: [0, 0.05, 0],
+      easing: "easeInOutCubic",
+    },
+  ],
+};
+
+function firstCameraKey(name: ClipName): CameraPreset {
+  const key = cameraTracks[name][0];
+  return { position: key.position, lookAt: key.lookAt };
+}
+
 export const cameraPresets: Record<ClipName, CameraPreset> = {
-  idle: { position: [0, 0, 4.9], lookAt: [0, 0, 0] },
-  lookAround: { position: [0, 0.05, 4.85], lookAt: [0, 0.03, 0] },
-  wave: { position: [0.35, 0.1, 5.3], lookAt: [0.05, 0.08, 0] },
-  jog: { position: [0, 0.05, 5.0], lookAt: [0, 0.03, 0] },
-  jump: { position: [0, -0.1, 6.25], lookAt: [0, 0.22, 0] },
-  dance: { position: [0.55, 0.1, 5.4], lookAt: [0, 0.05, 0] },
-  stretch: { position: [0, 0.15, 5.3], lookAt: [0, 0.12, 0] },
+  idle: firstCameraKey("idle"),
+  lookAround: firstCameraKey("lookAround"),
+  wave: firstCameraKey("wave"),
+  jog: firstCameraKey("jog"),
+  jump: firstCameraKey("jump"),
+  dance: firstCameraKey("dance"),
+  stretch: firstCameraKey("stretch"),
 };
 
 const jointNames: JointName[] = [
@@ -390,7 +805,12 @@ function normalizePose(pose: Pose): SampledPose {
   return {
     joints,
     root: {
+      x: pose.root?.x ?? 0,
       y: pose.root?.y ?? 0,
+      z: pose.root?.z ?? 0,
+      rotX: pose.root?.rotX ?? 0,
+      rotY: pose.root?.rotY ?? 0,
+      rotZ: pose.root?.rotZ ?? 0,
       scaleY: pose.root?.scaleY ?? 1,
     },
   };
@@ -407,11 +827,18 @@ function interpolatePoses(from: Pose, to: Pose, t: number): SampledPose {
       z: a.joints[name].z + (b.joints[name].z - a.joints[name].z) * t,
     };
   });
+  const lerp = (fromValue: number, toValue: number) =>
+    fromValue + (toValue - fromValue) * t;
   return {
     joints,
     root: {
-      y: a.root.y + (b.root.y - a.root.y) * t,
-      scaleY: a.root.scaleY + (b.root.scaleY - a.root.scaleY) * t,
+      x: lerp(a.root.x, b.root.x),
+      y: lerp(a.root.y, b.root.y),
+      z: lerp(a.root.z, b.root.z),
+      rotX: lerp(a.root.rotX, b.root.rotX),
+      rotY: lerp(a.root.rotY, b.root.rotY),
+      rotZ: lerp(a.root.rotZ, b.root.rotZ),
+      scaleY: lerp(a.root.scaleY, b.root.scaleY),
     },
   };
 }
@@ -437,6 +864,56 @@ export function samplePose(clip: Clip, time: number): SampledPose {
     }
   }
   return normalizePose(last.pose);
+}
+
+function interpolateCamera(
+  from: CameraKeyframe,
+  to: CameraKeyframe,
+  rawT: number,
+  easing: EasingName = "easeInOutCubic",
+): { position: [number, number, number]; lookAt: [number, number, number] } {
+  const t = easings[easing](rawT);
+  const mix = (
+    a: [number, number, number],
+    b: [number, number, number],
+  ): [number, number, number] => [
+    a[0] + (b[0] - a[0]) * t,
+    a[1] + (b[1] - a[1]) * t,
+    a[2] + (b[2] - a[2]) * t,
+  ];
+  return {
+    position: mix(from.position, to.position),
+    lookAt: mix(from.lookAt, to.lookAt),
+  };
+}
+
+export function sampleCameraTrack(
+  clipName: ClipName,
+  time: number,
+): { position: [number, number, number]; lookAt: [number, number, number] } {
+  const track = cameraTracks[clipName];
+  const clip = clips[clipName];
+  let t = time;
+  if (clip.loop) {
+    t = ((t % clip.duration) + clip.duration) % clip.duration;
+  }
+  if (t <= track[0].time) {
+    return { position: [...track[0].position], lookAt: [...track[0].lookAt] };
+  }
+  const last = track[track.length - 1];
+  if (t >= last.time) {
+    return { position: [...last.position], lookAt: [...last.lookAt] };
+  }
+  for (let i = 0; i < track.length - 1; i += 1) {
+    const a = track[i];
+    const b = track[i + 1];
+    if (t >= a.time && t <= b.time) {
+      const span = b.time - a.time;
+      const raw = span > 0 ? (t - a.time) / span : 0;
+      return interpolateCamera(a, b, raw, b.easing ?? "easeInOutCubic");
+    }
+  }
+  return { position: [...last.position], lookAt: [...last.lookAt] };
 }
 
 const performanceClips: PerformanceClipName[] = [

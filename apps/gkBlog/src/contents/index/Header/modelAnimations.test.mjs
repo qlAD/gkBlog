@@ -3,9 +3,11 @@ import test from "node:test";
 
 import {
   cameraPresets,
+  cameraTracks,
   clips,
   createClipScheduler,
   easings,
+  sampleCameraTrack,
   samplePose,
 } from "./modelAnimations.ts";
 
@@ -105,4 +107,98 @@ test("scheduler covers all performance clips without immediate repeats", () => {
     const bag = new Set(sequence.slice(i, i + 6));
     assert.equal(bag.size, 6, "every bag contains all 6 clips");
   }
+});
+
+test("new easings clamp and easeInBack anticipates backwards", () => {
+  assert.ok(Math.abs(easings.easeInBack(0)) < 1e-9);
+  assert.ok(Math.abs(easings.easeInBack(1) - 1) < 1e-9);
+  assert.ok(easings.easeInBack(0.2) < 0);
+  assert.ok(Math.abs(easings.easeInOutSine(0)) < 1e-9);
+  assert.ok(Math.abs(easings.easeInOutSine(1) - 1) < 1e-9);
+  assert.ok(Math.abs(easings.easeInOutSine(0.5) - 0.5) < 1e-9);
+});
+
+test("every clip starts and ends in the neutral pose", () => {
+  const neutralRoot = {
+    x: 0,
+    y: 0,
+    z: 0,
+    rotX: 0,
+    rotY: 0,
+    rotZ: 0,
+    scaleY: 1,
+  };
+  const neutralJoint = { x: 0, y: 0, z: 0 };
+  Object.values(clips).forEach((clip) => {
+    [0, clip.duration].forEach((time) => {
+      const pose = samplePose(clip, time);
+      assert.deepEqual(pose.root, neutralRoot, `${clip.name}@${time} root`);
+      Object.values(pose.joints).forEach((joint) => {
+        assert.deepEqual(joint, neutralJoint, `${clip.name}@${time} joint`);
+      });
+    });
+  });
+});
+
+test("root transforms interpolate and scale defaults to 1", () => {
+  const clip = {
+    name: "jump",
+    duration: 2,
+    loop: false,
+    restAfter: 0,
+    keys: [
+      { time: 0, pose: {} },
+      {
+        time: 1,
+        pose: {
+          root: {
+            x: 0.4,
+            y: 0.5,
+            z: -0.2,
+            rotX: 0.3,
+            rotY: -0.5,
+            rotZ: 0.2,
+            scaleY: 1.4,
+          },
+        },
+        easing: "linear",
+      },
+      { time: 2, pose: {} },
+    ],
+  };
+  const mid = samplePose(clip, 0.5);
+  assert.ok(Math.abs(mid.root.x - 0.2) < 1e-9);
+  assert.ok(Math.abs(mid.root.y - 0.25) < 1e-9);
+  assert.ok(Math.abs(mid.root.z + 0.1) < 1e-9);
+  assert.ok(Math.abs(mid.root.rotX - 0.15) < 1e-9);
+  assert.ok(Math.abs(mid.root.rotY + 0.25) < 1e-9);
+  assert.ok(Math.abs(mid.root.rotZ - 0.1) < 1e-9);
+  assert.ok(Math.abs(mid.root.scaleY - 1.2) < 1e-9);
+  assert.equal(samplePose(clip, 2).root.scaleY, 1);
+});
+
+test("camera tracks cover clips in range and sample endpoints", () => {
+  Object.values(clips).forEach((clip) => {
+    const track = cameraTracks[clip.name];
+    assert.ok(track && track.length >= 2, `missing track ${clip.name}`);
+    assert.equal(track[0].time, 0);
+    assert.equal(track[track.length - 1].time, clip.duration);
+    for (let i = 1; i < track.length; i += 1) {
+      assert.ok(track[i].time >= track[i - 1].time);
+      assert.ok(track[i].time <= clip.duration);
+    }
+    const start = sampleCameraTrack(clip.name, 0);
+    assert.deepEqual(start.position, track[0].position);
+    assert.deepEqual(start.lookAt, track[0].lookAt);
+    const end = sampleCameraTrack(clip.name, clip.duration);
+    const last = track[track.length - 1];
+    assert.deepEqual(end.position, last.position);
+    assert.deepEqual(end.lookAt, last.lookAt);
+    for (let t = 0; t <= clip.duration; t += 0.2) {
+      const sample = sampleCameraTrack(clip.name, t);
+      [...sample.position, ...sample.lookAt].forEach((value) => {
+        assert.ok(Number.isFinite(value));
+      });
+    }
+  });
 });
