@@ -1,59 +1,12 @@
 /* eslint-disable react/no-unknown-property */
-import { OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import clsx from "clsx";
 import { m, useAnimationControls } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
 
+import AnimatedModel from "./AnimatedModel";
 import HeaderImageAnimation from "./HeaderImageAnimation";
-
-// Helper function for smooth transition (lerping)
-const lerp = (start: number, end: number, t: number) =>
-  start + (end - start) * t;
-
-interface RotatingModelProps {
-  onHover: () => void;
-  onHoverEnd: () => void;
-}
-
-function RotatingModel({ onHover, onHoverEnd }: RotatingModelProps) {
-  const { scene } = useGLTF("/assets/images/model.glb");
-  const modelRef = useRef(null);
-  const [rotationSpeed, setRotationSpeed] = useState(0.1);
-  const [targetRotationSpeed, setTargetRotationSpeed] = useState(0.1);
-  const [elapsedTime, setElapsedTime] = useState(0);
-
-  useFrame((state, delta) => {
-    if (modelRef.current) {
-      setElapsedTime((prevTime) => prevTime + delta);
-      const smoothSpeed = lerp(
-        rotationSpeed,
-        targetRotationSpeed,
-        Math.min(elapsedTime / 2, 1),
-      );
-      modelRef.current.rotation.y += smoothSpeed;
-      setRotationSpeed(smoothSpeed);
-    }
-  });
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setTargetRotationSpeed(0.01);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <primitive
-      object={scene}
-      scale={[1.6, 1.6, 1.6]}
-      position={[0, -1.65, 0]}
-      ref={modelRef}
-      onPointerOver={onHover}
-      onPointerOut={onHoverEnd}
-    />
-  );
-}
+import { AnimationState } from "./modelAnimations";
 
 function HeaderImage() {
   const controlsHeaderImage = useAnimationControls();
@@ -63,6 +16,7 @@ function HeaderImage() {
   const [isHovering, setIsHovering] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const hoverTimerRef = useRef(null);
+  const animStateRef = useRef<AnimationState>({ clip: "idle", time: 0 });
 
   useEffect(() => {
     if (loaded) {
@@ -149,11 +103,11 @@ function HeaderImage() {
                   intensity={1}
                 />
                 <pointLight position={[-10, -10, -10]} intensity={1.5} />
-                <RotatingModel
+                <AnimatedModel
+                  animStateRef={animStateRef}
                   onHover={handleHover}
                   onHoverEnd={handleHoverEnd}
                 />
-                <OrbitControls />
               </Suspense>
             </Canvas>
           </m.div>
