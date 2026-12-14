@@ -8,7 +8,6 @@ import {
   ClipName,
   clips,
   createClipScheduler,
-  easings,
   JointName,
   JointRotation,
   samplePose,
@@ -28,9 +27,6 @@ const JOINT_NAMES = Object.keys(JOINT_NODE_NAMES) as JointName[];
 
 const IDLE_MIN_HOLD = 2.2;
 const IDLE_RANDOM_HOLD = 1.2;
-const SPIN_SETTLE_TIME = 3;
-const SPIN_INITIAL_SPEED = 0.9;
-const SPIN_SETTLED_SPEED = 0.12;
 
 interface AnimatedModelProps {
   onHover: () => void;
@@ -74,18 +70,9 @@ export default function AnimatedModel({
   const clipTimeRef = useRef(0);
   const idleHoldRef = useRef(IDLE_MIN_HOLD);
   const schedulerRef = useRef(createClipScheduler());
-  const spinElapsedRef = useRef(0);
 
   useFrame((_, rawDelta) => {
     const delta = Math.min(rawDelta, 0.05);
-
-    spinElapsedRef.current += delta;
-    const spinT = Math.min(spinElapsedRef.current / SPIN_SETTLE_TIME, 1);
-    const spinSpeed =
-      SPIN_SETTLED_SPEED +
-      (SPIN_INITIAL_SPEED - SPIN_SETTLED_SPEED) *
-        (1 - easings.easeOutCubic(spinT));
-    model.rotation.y += spinSpeed * delta;
 
     clipTimeRef.current += delta;
     let clipName = clipRef.current;
