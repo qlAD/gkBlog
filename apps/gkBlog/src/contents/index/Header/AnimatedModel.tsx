@@ -13,7 +13,7 @@ import {
   samplePose,
 } from "./modelAnimations";
 
-import type { Object3D } from "three";
+import type { Mesh, MeshStandardMaterial, Object3D } from "three";
 
 const JOINT_NODE_NAMES: Record<JointName, string> = {
   head: "Head",
@@ -25,8 +25,8 @@ const JOINT_NODE_NAMES: Record<JointName, string> = {
 
 const JOINT_NAMES = Object.keys(JOINT_NODE_NAMES) as JointName[];
 
-const IDLE_MIN_HOLD = 2.2;
-const IDLE_RANDOM_HOLD = 1.2;
+const IDLE_MIN_HOLD = 1.2;
+const IDLE_RANDOM_HOLD = 1;
 
 interface AnimatedModelProps {
   onHover: () => void;
@@ -40,7 +40,28 @@ export default function AnimatedModel({
   animStateRef,
 }: AnimatedModelProps) {
   const { scene } = useGLTF("/assets/images/model.glb");
-  const model = useMemo(() => scene.clone(true), [scene]);
+  const model = useMemo(() => {
+    const cloned = scene.clone(true);
+    cloned.traverse((child) => {
+      if ((child as Mesh).isMesh) {
+        const mesh = child as Mesh;
+        mesh.castShadow = true;
+        mesh.receiveShadow = true;
+        const materials = Array.isArray(mesh.material)
+          ? mesh.material
+          : [mesh.material];
+        materials.forEach((material) => {
+          const standard = material as MeshStandardMaterial;
+          if (standard.isMeshStandardMaterial) {
+            standard.roughness = 0.72;
+            standard.metalness = 0.05;
+            standard.needsUpdate = true;
+          }
+        });
+      }
+    });
+    return cloned;
+  }, [scene]);
 
   const joints = useMemo(() => {
     const found: Partial<Record<JointName, Object3D>> = {};
@@ -112,10 +133,11 @@ export default function AnimatedModel({
       }
     });
 
-    model.position.y = pose.root.y;
-    const { scaleY } = pose.root;
-    const scaleXZ = 1 / Math.sqrt(scaleY);
-    model.scale.set(scaleXZ, scaleY, scaleXZ);
+    const { root } = pose;
+    model.position.set(root.x, root.y, root.z);
+    model.rotation.set(root.rotX, root.rotY, root.rotZ);
+    const scaleXZ = 1 / Math.sqrt(root.scaleY);
+    model.scale.set(scaleXZ, root.scaleY, scaleXZ);
   });
 
   return (

@@ -4,7 +4,12 @@ import test from "node:test";
 
 import * as THREE from "three";
 
-import { cameraPresets, clips, samplePose } from "./modelAnimations.ts";
+import {
+  cameraTracks,
+  clips,
+  sampleCameraTrack,
+  samplePose,
+} from "./modelAnimations.ts";
 
 const modelPath = new URL(
   "../../../../public/assets/images/model.glb",
@@ -53,22 +58,25 @@ const jointByNodeName = {
   LeftLeg: "leftLeg",
 };
 
-const sphere = new THREE.Sphere();
 const outerMatrix = new THREE.Matrix4().compose(
   new THREE.Vector3(0, -1.65, 0),
-  new THREE.Quaternion(),
+  new THREE.Quaternion().setFromEuler(new THREE.Euler(0, Math.PI, 0)),
   new THREE.Vector3(1.6, 1.6, 1.6),
 );
 
-function projectBounds(clipName, time, spinAngle, cameraOverride) {
+function projectBounds(clipName, time, cameraPosition) {
   const pose = samplePose(clips[clipName], time);
-  const { scaleY } = pose.root;
-  const scaleXZ = 1 / Math.sqrt(scaleY);
+  const root = pose.root;
+  const scaleXZ = 1 / Math.sqrt(root.scaleY);
   const modelMatrix = outerMatrix
     .clone()
-    .multiply(new THREE.Matrix4().makeRotationY(spinAngle))
-    .multiply(new THREE.Matrix4().makeTranslation(0, pose.root.y, 0))
-    .multiply(new THREE.Matrix4().makeScale(scaleXZ, scaleY, scaleXZ));
+    .multiply(new THREE.Matrix4().makeTranslation(root.x, root.y, root.z))
+    .multiply(
+      new THREE.Matrix4().makeRotationFromEuler(
+        new THREE.Euler(root.rotX, root.rotY, root.rotZ, "XYZ"),
+      ),
+    )
+    .multiply(new THREE.Matrix4().makeScale(scaleXZ, root.scaleY, scaleXZ));
 
   const points = [];
   const visit = (nodeIndex, parentMatrix) => {
@@ -107,10 +115,10 @@ function projectBounds(clipName, time, spinAngle, cameraOverride) {
   };
   visit(rootIndex, new THREE.Matrix4());
 
-  const preset = cameraOverride || cameraPresets[clipName];
+  const sample = cameraPosition || sampleCameraTrack(clipName, time);
   const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
-  camera.position.set(...preset.position);
-  camera.lookAt(new THREE.Vector3(...preset.lookAt));
+  camera.position.set(...sample.position);
+  camera.lookAt(new THREE.Vector3(...sample.lookAt));
   camera.updateMatrixWorld();
   camera.updateProjectionMatrix();
 
@@ -130,53 +138,59 @@ function projectBounds(clipName, time, spinAngle, cameraOverride) {
 
 const NDC_LIMIT = 0.95;
 
-test("every clip stays inside the 500x500 canvas for any spin angle", () => {
-  const spins = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n * Math.PI) / 4);
+function worstBounds(clipName, time, cameraPosition) {
+  const bounds = projectBounds(clipName, time, cameraPosition);
+  return {
+    bounds,
+    worst: Math.max(
+      Math.abs(bounds.minX),
+      Math.abs(bounds.maxX),
+      Math.abs(bounds.minY),
+      Math.abs(bounds.maxY),
+    ),
+  };
+}
+
+test("every clip stays inside the 500x500 canvas with its camera track", () => {
   const failures = [];
   Object.values(clips).forEach((clip) => {
-    const preset = cameraPresets[clip.name];
-    const points = [];
-    const steps = Math.floor(clip.duration / 0.1);
+    const steps = Math.ceil(clip.duration / 0.05);
     for (let step = 0; step <= steps; step += 1) {
-      const time = Math.min(step * 0.1, clip.duration);
-      spins.forEach((spin) => {
-        const bounds = projectBounds(clip.name, time, spin);
-        const worst = Math.max(
-          Math.abs(bounds.minX),
-          Math.abs(bounds.maxX),
-          Math.abs(bounds.minY),
-          Math.abs(bounds.maxY),
-        );
-        if (worst > NDC_LIMIT) {
-          points.push({
-            time: +time.toFixed(2),
-            spin: +spin.toFixed(2),
-            worst,
-          });
-        }
-      });
-    }
-    if (points.length > 0) {
-      failures.push({
-        clip: clip.name,
-        preset,
-        worst: points.sort((a, b) => b.worst - a.worst)[0],
-      });
+      const time = Math.min(step * 0.05, clip.duration);
+      const { bounds, worst } = worstBounds(clip.name, time, null);
+      if (worst > NDC_LIMIT) {
+        failures.push({
+          clip: clip.name,
+          time: +time.toFixed(2),
+          worst: +worst.toFixed(3),
+          bounds,
+        });
+      }
     }
   });
-  assert.deepEqual(failures, [], JSON.stringify(failures, null, 2));
+  failures.sort((a, b) => b.worst - a.worst);
+  assert.deepEqual(
+    failures.slice(0, 8),
+    [],
+    JSON.stringify(failures.slice(0, 8), null, 2),
+  );
 });
 
 test("camera damping transitions keep the model inside the canvas", () => {
-  const CAMERA_DAMP = 2.5;
-  const spins = [0, 1, 2, 3, 4, 5, 6, 7].map((n) => (n * Math.PI) / 4);
+  const CAMERA_DAMP = 3.5;
+  const entryCameras = [];
+  Object.values(clips).forEach((clip) => {
+    const track = cameraTracks[clip.name];
+    entryCameras.push(track[0]);
+    entryCameras.push(track[track.length - 1]);
+  });
   const failures = [];
   Object.values(clips).forEach((clip) => {
-    const target = cameraPresets[clip.name];
-    Object.values(cameraPresets).forEach((from) => {
-      const steps = Math.floor(clip.duration / 0.1);
+    const steps = Math.ceil(clip.duration / 0.05);
+    entryCameras.forEach((from) => {
       for (let step = 0; step <= steps; step += 1) {
-        const time = Math.min(step * 0.1, clip.duration);
+        const time = Math.min(step * 0.05, clip.duration);
+        const target = sampleCameraTrack(clip.name, time);
         const blend = 1 - Math.exp(-CAMERA_DAMP * time);
         const position = target.position.map(
           (value, index) =>
@@ -186,33 +200,26 @@ test("camera damping transitions keep the model inside the canvas", () => {
           (value, index) =>
             from.lookAt[index] + (value - from.lookAt[index]) * blend,
         );
-        spins.forEach((spin) => {
-          const bounds = projectBounds(clip.name, time, spin, {
-            position,
-            lookAt,
-          });
-          const worst = Math.max(
-            Math.abs(bounds.minX),
-            Math.abs(bounds.maxX),
-            Math.abs(bounds.minY),
-            Math.abs(bounds.maxY),
-          );
-          if (worst > NDC_LIMIT) {
-            failures.push({
-              clip: clip.name,
-              from: from.position,
-              time: +time.toFixed(2),
-              spin: +spin.toFixed(2),
-              worst,
-            });
-          }
+        const { worst, bounds } = worstBounds(clip.name, time, {
+          position,
+          lookAt,
         });
+        if (worst > NDC_LIMIT) {
+          failures.push({
+            clip: clip.name,
+            from: from.position,
+            time: +time.toFixed(2),
+            worst: +worst.toFixed(3),
+            bounds,
+          });
+        }
       }
     });
   });
+  failures.sort((a, b) => b.worst - a.worst);
   assert.deepEqual(
-    failures.slice(0, 10),
+    failures.slice(0, 8),
     [],
-    JSON.stringify(failures.slice(0, 10), null, 2),
+    JSON.stringify(failures.slice(0, 8), null, 2),
   );
 });
