@@ -75,9 +75,9 @@ export const easings: Record<EasingName, (t: number) => number> = {
   linear: (t) => clamp01(t),
   easeInOutCubic: (t) => {
     const c = clamp01(t);
-    return c < 0.5 ? 4 * c * c * c : 1 - Math.pow(-2 * c + 2, 3) / 2;
+    return c < 0.5 ? 4 * c * c * c : 1 - (-2 * c + 2) ** 3 / 2;
   },
-  easeOutCubic: (t) => 1 - Math.pow(1 - clamp01(t), 3),
+  easeOutCubic: (t) => 1 - (1 - clamp01(t)) ** 3,
   easeInCubic: (t) => {
     const c = clamp01(t);
     return c * c * c;
@@ -86,15 +86,12 @@ export const easings: Record<EasingName, (t: number) => number> = {
     const c = clamp01(t);
     const c1 = 1.70158;
     const c3 = c1 + 1;
-    return 1 + c3 * Math.pow(c - 1, 3) + c1 * Math.pow(c - 1, 2);
+    return 1 + c3 * (c - 1) ** 3 + c1 * (c - 1) ** 2;
   },
   easeOutElastic: (t) => {
     const c = clamp01(t);
     if (c === 0 || c === 1) return c;
-    return (
-      Math.pow(2, -10 * c) * Math.sin((c * 10 - 0.75) * ((2 * Math.PI) / 3)) +
-      1
-    );
+    return 2 ** (-10 * c) * Math.sin((c * 10 - 0.75) * ((2 * Math.PI) / 3)) + 1;
   },
 };
 
@@ -103,7 +100,7 @@ const JOG_LEG = 0.75;
 
 function buildJogKeys(): Keyframe[] {
   const keys: Keyframe[] = [{ time: 0, pose: {} }];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i += 1) {
     const t = i * 0.8;
     keys.push({
       time: t + 0.2,
@@ -137,19 +134,15 @@ function buildJogKeys(): Keyframe[] {
 
 function buildDanceKeys(): Keyframe[] {
   const keys: Keyframe[] = [{ time: 0, pose: {} }];
-  for (let i = 0; i < 4; i++) {
+  for (let i = 0; i < 4; i += 1) {
     const t = i * 0.9;
     const rightUp = i % 2 === 0;
     keys.push({
       time: t + 0.45,
       pose: {
         joints: {
-          rightArm: rightUp
-            ? { z: 2.4, x: -0.15 }
-            : { z: 0.3 },
-          leftArm: rightUp
-            ? { z: -0.3 }
-            : { z: -2.4, x: -0.15 },
+          rightArm: rightUp ? { z: 2.4, x: -0.15 } : { z: 0.3 },
+          leftArm: rightUp ? { z: -0.3 } : { z: -2.4, x: -0.15 },
           head: { z: rightUp ? 0.25 : -0.25 },
           rightLeg: { x: rightUp ? -0.35 : 0.1 },
           leftLeg: { x: rightUp ? 0.1 : -0.35 },
@@ -197,13 +190,21 @@ export const clips: Record<ClipName, Clip> = {
         pose: { joints: { head: { y: -0.55, z: 0.08 } } },
         easing: "easeOutBack",
       },
-      { time: 1.4, pose: { joints: { head: { y: -0.55, z: 0.08 } } }, easing: "linear" },
+      {
+        time: 1.4,
+        pose: { joints: { head: { y: -0.55, z: 0.08 } } },
+        easing: "linear",
+      },
       {
         time: 2.3,
         pose: { joints: { head: { y: 0.55, z: -0.08 } } },
         easing: "easeInOutCubic",
       },
-      { time: 2.8, pose: { joints: { head: { y: 0.55, z: -0.08 } } }, easing: "linear" },
+      {
+        time: 2.8,
+        pose: { joints: { head: { y: 0.55, z: -0.08 } } },
+        easing: "linear",
+      },
       { time: 3.2, pose: {}, easing: "easeInOutCubic" },
     ],
   },
@@ -227,7 +228,9 @@ export const clips: Record<ClipName, Clip> = {
       },
       {
         time: 0.9,
-        pose: { joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } } },
+        pose: {
+          joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } },
+        },
         easing: "easeInOutCubic",
       },
       {
@@ -237,7 +240,9 @@ export const clips: Record<ClipName, Clip> = {
       },
       {
         time: 1.7,
-        pose: { joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } } },
+        pose: {
+          joints: { rightArm: { z: 2.65, x: -0.25 }, head: { z: 0.18 } },
+        },
         easing: "easeInOutCubic",
       },
       {
@@ -374,14 +379,14 @@ const jointNames: JointName[] = [
 
 function normalizePose(pose: Pose): SampledPose {
   const joints = {} as Record<JointName, JointRotation>;
-  for (const name of jointNames) {
+  jointNames.forEach((name) => {
     const rotation = pose.joints?.[name];
     joints[name] = {
       x: rotation?.x ?? 0,
       y: rotation?.y ?? 0,
       z: rotation?.z ?? 0,
     };
-  }
+  });
   return {
     joints,
     root: {
@@ -395,13 +400,13 @@ function interpolatePoses(from: Pose, to: Pose, t: number): SampledPose {
   const a = normalizePose(from);
   const b = normalizePose(to);
   const joints = {} as Record<JointName, JointRotation>;
-  for (const name of jointNames) {
+  jointNames.forEach((name) => {
     joints[name] = {
       x: a.joints[name].x + (b.joints[name].x - a.joints[name].x) * t,
       y: a.joints[name].y + (b.joints[name].y - a.joints[name].y) * t,
       z: a.joints[name].z + (b.joints[name].z - a.joints[name].z) * t,
     };
-  }
+  });
   return {
     joints,
     root: {
@@ -416,12 +421,12 @@ export function samplePose(clip: Clip, time: number): SampledPose {
   if (clip.loop) {
     t = ((t % clip.duration) + clip.duration) % clip.duration;
   }
-  const keys = clip.keys;
+  const { keys } = clip;
   if (keys.length === 0) return normalizePose({});
   if (t <= keys[0].time) return normalizePose(keys[0].pose);
   const last = keys[keys.length - 1];
   if (t >= last.time) return normalizePose(last.pose);
-  for (let i = 0; i < keys.length - 1; i++) {
+  for (let i = 0; i < keys.length - 1; i += 1) {
     const a = keys[i];
     const b = keys[i + 1];
     if (t >= a.time && t <= b.time) {
@@ -451,7 +456,7 @@ export function createClipScheduler(
 
   const refill = () => {
     const arr = [...performanceClips];
-    for (let i = arr.length - 1; i > 0; i--) {
+    for (let i = arr.length - 1; i > 0; i -= 1) {
       const j = Math.floor(random() * (i + 1));
       [arr[i], arr[j]] = [arr[j], arr[i]];
     }

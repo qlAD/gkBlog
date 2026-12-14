@@ -47,16 +47,16 @@ export default function AnimatedModel({
 
   const joints = useMemo(() => {
     const found: Partial<Record<JointName, Object3D>> = {};
-    for (const name of JOINT_NAMES) {
+    JOINT_NAMES.forEach((name) => {
       const node = model.getObjectByName(JOINT_NODE_NAMES[name]);
       if (node) found[name] = node;
-    }
+    });
     return found;
   }, [model]);
 
   const restRotations = useMemo(() => {
     const rest: Partial<Record<JointName, JointRotation>> = {};
-    for (const name of JOINT_NAMES) {
+    JOINT_NAMES.forEach((name) => {
       const node = joints[name];
       if (node) {
         rest[name] = {
@@ -65,7 +65,7 @@ export default function AnimatedModel({
           z: node.rotation.z,
         };
       }
-    }
+    });
     return rest;
   }, [joints]);
 
@@ -105,25 +105,27 @@ export default function AnimatedModel({
       idleHoldRef.current = IDLE_MIN_HOLD + Math.random() * IDLE_RANDOM_HOLD;
     }
 
-    animStateRef.current.clip = clipName;
-    animStateRef.current.time = clipTimeRef.current;
+    const animState = animStateRef.current;
+    animState.clip = clipName;
+    animState.time = clipTimeRef.current;
 
     const pose = samplePose(clip, clipTimeRef.current);
 
-    for (const name of JOINT_NAMES) {
+    JOINT_NAMES.forEach((name) => {
       const node = joints[name];
       const rest = restRotations[name];
-      if (!node || !rest) continue;
-      const target = pose.joints[name];
-      node.rotation.set(
-        rest.x + target.x,
-        rest.y + target.y,
-        rest.z + target.z,
-      );
-    }
+      if (node && rest) {
+        const target = pose.joints[name];
+        node.rotation.set(
+          rest.x + target.x,
+          rest.y + target.y,
+          rest.z + target.z,
+        );
+      }
+    });
 
     model.position.y = pose.root.y;
-    const scaleY = pose.root.scaleY;
+    const { scaleY } = pose.root;
     const scaleXZ = 1 / Math.sqrt(scaleY);
     model.scale.set(scaleXZ, scaleY, scaleXZ);
   });
