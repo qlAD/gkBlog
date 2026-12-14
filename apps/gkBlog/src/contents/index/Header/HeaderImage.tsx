@@ -5,6 +5,7 @@ import { m, useAnimationControls } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
 
 import AnimatedModel from "./AnimatedModel";
+import CameraRig from "./CameraRig";
 import HeaderImageAnimation from "./HeaderImageAnimation";
 import { AnimationState } from "./modelAnimations";
 
@@ -108,6 +109,7 @@ function HeaderImage() {
                   onHover={handleHover}
                   onHoverEnd={handleHoverEnd}
                 />
+                <CameraRig animStateRef={animStateRef} />
               </Suspense>
             </Canvas>
           </m.div>
