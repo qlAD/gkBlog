@@ -119,7 +119,7 @@ export default function AnimatedModel({
   });
 
   return (
-    <group position={[0, -1.65, 0]} scale={1.6}>
+    <group position={[0, -1.65, 0]} rotation={[0, Math.PI, 0]} scale={1.6}>
       <primitive
         object={model}
         onPointerOver={onHover}
