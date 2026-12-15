@@ -223,3 +223,55 @@ test("camera damping transitions keep the model inside the canvas", () => {
     JSON.stringify(failures.slice(0, 8), null, 2),
   );
 });
+
+const SCENE_POINTS = [
+  [-0.95, -1.65, 0.95],
+  [0.95, -1.65, 0.95],
+  [-0.95, -2.03, 0.95],
+  [0.95, -2.03, 0.95],
+  [-0.57, -2.41, -0.19],
+  [0.57, -2.41, -0.19],
+  [-1.25, 0.35, -1.25],
+  [-0.25, 0.35, -0.25],
+  [0.15, 0.3, -4.9],
+  [2.35, 2.5, -4.9],
+  [-2.3, 2.4, -4.0],
+  [2.6, 2.2, -3.6],
+  [-1.4, 1.7, 0],
+  [1.4, 1.7, 0],
+  [-1.4, -1.0, 0.9],
+  [1.4, -1.0, 0.9],
+];
+
+test("scenery stays inside the transparent canvas with no hard clipping", () => {
+  const failures = [];
+  Object.values(clips).forEach((clip) => {
+    const steps = Math.ceil(clip.duration / 0.1);
+    for (let step = 0; step <= steps; step += 1) {
+      const time = Math.min(step * 0.1, clip.duration);
+      const sample = sampleCameraTrack(clip.name, time);
+      const camera = new THREE.PerspectiveCamera(50, 1, 0.1, 100);
+      camera.position.set(...sample.position);
+      camera.lookAt(new THREE.Vector3(...sample.lookAt));
+      camera.updateMatrixWorld();
+      camera.updateProjectionMatrix();
+      SCENE_POINTS.forEach((point) => {
+        const projected = new THREE.Vector3(...point).project(camera);
+        const worst = Math.max(Math.abs(projected.x), Math.abs(projected.y));
+        if (worst > 0.97) {
+          failures.push({
+            clip: clip.name,
+            time: +time.toFixed(2),
+            point,
+            ndc: [+projected.x.toFixed(2), +projected.y.toFixed(2)],
+          });
+        }
+      });
+    }
+  });
+  assert.deepEqual(
+    failures.slice(0, 8),
+    [],
+    JSON.stringify(failures.slice(0, 8), null, 2),
+  );
+});

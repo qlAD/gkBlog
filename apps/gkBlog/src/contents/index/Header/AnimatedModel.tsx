@@ -25,8 +25,8 @@ const JOINT_NODE_NAMES: Record<JointName, string> = {
 
 const JOINT_NAMES = Object.keys(JOINT_NODE_NAMES) as JointName[];
 
-const IDLE_MIN_HOLD = 1.2;
-const IDLE_RANDOM_HOLD = 1;
+const IDLE_MIN_HOLD = 0.7;
+const IDLE_RANDOM_HOLD = 0.7;
 
 interface AnimatedModelProps {
   onHover: () => void;

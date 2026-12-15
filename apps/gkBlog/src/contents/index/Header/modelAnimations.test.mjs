@@ -202,3 +202,18 @@ test("camera tracks cover clips in range and sample endpoints", () => {
     }
   });
 });
+
+test("clips never squash or stretch the rigid block model", () => {
+  Object.values(clips).forEach((clip) => {
+    clip.keys.forEach((key) => {
+      const scaleY = key.pose.root?.scaleY;
+      if (scaleY !== undefined) {
+        assert.equal(
+          scaleY,
+          1,
+          `${clip.name}@${key.time} uses scaleY=${scaleY}`,
+        );
+      }
+    });
+  });
+});

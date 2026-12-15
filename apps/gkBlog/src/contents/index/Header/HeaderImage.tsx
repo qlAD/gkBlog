@@ -4,12 +4,17 @@ import clsx from "clsx";
 import { m, useAnimationControls } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
 
+import useTheme from "@/hooks/useTheme";
+
 import AnimatedModel from "./AnimatedModel";
 import CameraRig from "./CameraRig";
 import HeaderImageAnimation from "./HeaderImageAnimation";
+import MinecraftScene from "./MinecraftScene";
 import { AnimationState } from "./modelAnimations";
 
 function HeaderImage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const controlsHeaderImage = useAnimationControls();
   const controlsHeaderOutline = useAnimationControls();
   const [loaded] = useState(false);
@@ -92,18 +97,16 @@ function HeaderImage() {
             className={clsx("h-[500px] w-[500px]")}
             initial={{ opacity: 0 }}
             animate={controlsHeaderImage}
-            style={{ pointerEvents: "none" }} // 禁用 Canvas 的鼠标事件
+            style={{
+              pointerEvents: "none",
+              filter: isDark
+                ? "saturate(1.16) contrast(1.08) drop-shadow(0 0 14px rgba(120, 160, 255, 0.22))"
+                : "saturate(1.18) contrast(1.05) drop-shadow(0 0 12px rgba(255, 205, 140, 0.26))",
+            }} // 禁用 Canvas 的鼠标事件，用 CSS 滤镜做调色与柔光
           >
-            <Canvas camera={{ position: [0, 0, 4], fov: 50 }}>
+            <Canvas shadows camera={{ position: [0.2, -0.25, 5.7], fov: 50 }}>
               <Suspense fallback={null}>
-                <ambientLight intensity={1.25} />
-                <spotLight
-                  position={[10, 10, 10]}
-                  angle={0.15}
-                  penumbra={1}
-                  intensity={1}
-                />
-                <pointLight position={[-10, -10, -10]} intensity={1.5} />
+                <MinecraftScene isDark={isDark} />
                 <AnimatedModel
                   animStateRef={animStateRef}
                   onHover={handleHover}
