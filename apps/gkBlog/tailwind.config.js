@@ -12,8 +12,16 @@ module.exports = {
   theme: {
     extend: {
       fontFamily: {
-        sans: ['var(--font-sans, "")', ...defaultTheme.fontFamily.sans],
-        mono: ['var(--font-mono, "")', ...defaultTheme.fontFamily.mono],
+        sans: [
+          'var(--font-sans, "")',
+          'var(--font-cjk, "")',
+          ...defaultTheme.fontFamily.sans,
+        ],
+        mono: [
+          'var(--font-mono, "")',
+          'var(--font-cjk, "")',
+          ...defaultTheme.fontFamily.mono,
+        ],
       },
       colors: {
         divider: {
