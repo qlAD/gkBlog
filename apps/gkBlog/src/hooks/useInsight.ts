@@ -53,13 +53,16 @@ export default function useInsight({
   });
   // #endregion
 
-  const { isLoading, data, mutate } = useSWR<TContentMetaDetail>(
-    `/api/content/${slug}`,
-    fetcher,
-    {
-      fallbackData: INITIAL_VALUE,
-    },
-  );
+  const {
+    isLoading,
+    data: rawData,
+    mutate,
+  } = useSWR<TContentMetaDetail>(`/api/content/${slug}`, fetcher, {
+    fallbackData: INITIAL_VALUE,
+  });
+
+  // API 不可用时（例如本地未配置 DATABASE_URL）回落默认值，避免文章页白屏
+  const data = rawData?.meta && rawData?.metaUser ? rawData : INITIAL_VALUE;
 
   // post view count
   useEffect(() => {
