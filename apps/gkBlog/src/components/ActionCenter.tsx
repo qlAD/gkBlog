@@ -1,5 +1,5 @@
 import clsx from "clsx";
-import { m } from "framer-motion";
+import { m, Variants } from "framer-motion";
 import { useTheme } from "next-themes";
 // eslint-disable-next-line import/no-extraneous-dependencies
 import useSound from "use-sound";
@@ -13,7 +13,7 @@ import type { PropsWithChildren, ReactElement } from "react";
 const lightoff = "/assets/sounds/lightoff.mp3";
 const lighton = "/assets/sounds/lighton.mp3";
 
-const animation = {
+const animation: Variants = {
   hide: { y: -16, opacity: 0 },
   show: {
     y: 0,
