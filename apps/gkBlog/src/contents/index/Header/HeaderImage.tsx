@@ -1,61 +1,20 @@
 /* eslint-disable react/no-unknown-property */
-import { OrbitControls, useGLTF } from "@react-three/drei";
-import { Canvas, useFrame } from "@react-three/fiber";
+import { Canvas } from "@react-three/fiber";
 import clsx from "clsx";
 import { m, useAnimationControls } from "framer-motion";
 import { Suspense, useEffect, useRef, useState } from "react";
 
+import useTheme from "@/hooks/useTheme";
+
+import AnimatedModel from "./AnimatedModel";
+import CameraRig from "./CameraRig";
 import HeaderImageAnimation from "./HeaderImageAnimation";
-
-// Helper function for smooth transition (lerping)
-const lerp = (start: number, end: number, t: number) =>
-  start + (end - start) * t;
-
-interface RotatingModelProps {
-  onHover: () => void;
-  onHoverEnd: () => void;
-}
-
-function RotatingModel({ onHover, onHoverEnd }: RotatingModelProps) {
-  const { scene } = useGLTF("/assets/images/model.glb");
-  const modelRef = useRef(null);
-  const [rotationSpeed, setRotationSpeed] = useState(0.1);
-  const [targetRotationSpeed, setTargetRotationSpeed] = useState(0.1);
-  const [elapsedTime, setElapsedTime] = useState(0);
-
-  useFrame((state, delta) => {
-    if (modelRef.current) {
-      setElapsedTime((prevTime) => prevTime + delta);
-      const smoothSpeed = lerp(
-        rotationSpeed,
-        targetRotationSpeed,
-        Math.min(elapsedTime / 2, 1),
-      );
-      modelRef.current.rotation.y += smoothSpeed;
-      setRotationSpeed(smoothSpeed);
-    }
-  });
-
-  useEffect(() => {
-    const timer = setTimeout(() => {
-      setTargetRotationSpeed(0.01);
-    }, 3000);
-    return () => clearTimeout(timer);
-  }, []);
-
-  return (
-    <primitive
-      object={scene}
-      scale={[1.6, 1.6, 1.6]}
-      position={[0, -1.65, 0]}
-      ref={modelRef}
-      onPointerOver={onHover}
-      onPointerOut={onHoverEnd}
-    />
-  );
-}
+import MinecraftScene from "./MinecraftScene";
+import { AnimationState } from "./modelAnimations";
 
 function HeaderImage() {
+  const { theme } = useTheme();
+  const isDark = theme === "dark";
   const controlsHeaderImage = useAnimationControls();
   const controlsHeaderOutline = useAnimationControls();
   const [loaded] = useState(false);
@@ -63,6 +22,7 @@ function HeaderImage() {
   const [isHovering, setIsHovering] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
   const hoverTimerRef = useRef(null);
+  const animStateRef = useRef<AnimationState>({ clip: "idle", time: 0 });
 
   useEffect(() => {
     if (loaded) {
@@ -137,23 +97,22 @@ function HeaderImage() {
             className={clsx("h-[500px] w-[500px]")}
             initial={{ opacity: 0 }}
             animate={controlsHeaderImage}
-            style={{ pointerEvents: "none" }} // 禁用 Canvas 的鼠标事件
+            style={{
+              pointerEvents: "none",
+              filter: isDark
+                ? "saturate(1.16) contrast(1.08) drop-shadow(0 0 14px rgba(120, 160, 255, 0.22))"
+                : "saturate(1.18) contrast(1.05) drop-shadow(0 0 12px rgba(255, 205, 140, 0.26))",
+            }} // 禁用 Canvas 的鼠标事件，用 CSS 滤镜做调色与柔光
           >
-            <Canvas camera={{ position: [0, 0, 4], fov: 50 }}>
+            <Canvas shadows camera={{ position: [0.2, -0.25, 5.7], fov: 50 }}>
               <Suspense fallback={null}>
-                <ambientLight intensity={1.25} />
-                <spotLight
-                  position={[10, 10, 10]}
-                  angle={0.15}
-                  penumbra={1}
-                  intensity={1}
-                />
-                <pointLight position={[-10, -10, -10]} intensity={1.5} />
-                <RotatingModel
+                <MinecraftScene isDark={isDark} />
+                <AnimatedModel
+                  animStateRef={animStateRef}
                   onHover={handleHover}
                   onHoverEnd={handleHoverEnd}
                 />
-                <OrbitControls />
+                <CameraRig animStateRef={animStateRef} />
               </Suspense>
             </Canvas>
           </m.div>
