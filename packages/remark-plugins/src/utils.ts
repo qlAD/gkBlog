@@ -1,10 +1,10 @@
 /* eslint-disable no-plusplus */
 
-import fs from "fs";
-import pathModule from "path";
 import { Parser } from "acorn";
 import acornJsx from "acorn-jsx";
 import fm from "front-matter";
+import fs from "fs";
+import pathModule from "path";
 import slug from "slug";
 
 const ParserWithJSX = Parser.extend(acornJsx());
