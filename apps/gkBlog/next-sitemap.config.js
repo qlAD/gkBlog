@@ -4,6 +4,8 @@ module.exports = {
   priority: 0.6,
   generateRobotsTxt: true,
   generateIndexSitemap: false,
+  autoLastmod: true,
+  exclude: ["/api/*"],
   transform: async (config, path) => {
     const defaultValue = (priority) => ({
       loc: path,

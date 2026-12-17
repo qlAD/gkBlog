@@ -14,5 +14,21 @@ services:
       - DATABASE_URL=${DATABASE_URL}
       - SALT_IP_ADDRESS=${SALT_IP_ADDRESS}
       - NEXT_PUBLIC_BAIDU_TONGJI=${NEXT_PUBLIC_BAIDU_TONGJI}
-      - NEXT_PUBLIC_GOOGLE_ID=${NEXT_PUBLIC_GOOGLE_ID}
+      - NEXT_PUBLIC_CLARITY_TAG_ID=${NEXT_PUBLIC_CLARITY_TAG_ID}
+      - NEXT_PUBLIC_TWIKOO_ENVID=${NEXT_PUBLIC_TWIKOO_ENVID}
+    restart: unless-stopped
+
+  gkblog-blue:
+    profiles: ["blue"]
+    image: gkblog:latest
+    container_name: gkblog-blue
+    ports:
+      - "3001:3000"
+    environment:
+      - NODE_ENV=production
+      - DATABASE_URL=${DATABASE_URL}
+      - SALT_IP_ADDRESS=${SALT_IP_ADDRESS}
+      - NEXT_PUBLIC_BAIDU_TONGJI=${NEXT_PUBLIC_BAIDU_TONGJI}
+      - NEXT_PUBLIC_CLARITY_TAG_ID=${NEXT_PUBLIC_CLARITY_TAG_ID}
+      - NEXT_PUBLIC_TWIKOO_ENVID=${NEXT_PUBLIC_TWIKOO_ENVID}
     restart: unless-stopped
