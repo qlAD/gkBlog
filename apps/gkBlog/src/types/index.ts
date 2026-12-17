@@ -1,7 +1,13 @@
 import type { ContentType, ReactionType, ShareType } from "@prisma/client";
 
+export type TApiIssue = {
+  path: string;
+  message: string;
+};
+
 export type TApiResponse = {
   message: string;
+  issues?: TApiIssue[];
 };
 
 export type TTableOfContentsItem = {

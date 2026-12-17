@@ -1,3 +1,4 @@
+import { handleApiError, sendMethodNotAllowed } from "@/helpers/api-server";
 import { getContentActivity } from "@/lib/meta";
 
 import type { TApiResponse, TContentActivity } from "@/types";
@@ -8,17 +9,15 @@ export default async function handler(
   res: NextApiResponse<TContentActivity[] | TApiResponse>,
 ) {
   try {
-    if (req.method === "GET") {
-      const contentActivity = await getContentActivity();
-
-      res.status(200).json(contentActivity);
-    } else {
-      res.status(405).json({ message: "Method Not Allowed" });
+    if (req.method !== "GET") {
+      sendMethodNotAllowed(res);
+      return;
     }
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.log(err);
 
-    res.status(500).json({ message: "Internal Server Error" });
+    const contentActivity = await getContentActivity();
+
+    res.status(200).json(contentActivity);
+  } catch (err) {
+    handleApiError(res, err, "GET /api/activity");
   }
 }

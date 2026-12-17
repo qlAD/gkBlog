@@ -299,7 +299,7 @@ export const setReaction = async ({
   contentType: ContentType;
   contentTitle: string;
   count: number;
-  section: string;
+  section?: string | null;
   sessionId: string;
   type: ReactionType;
 }) => {

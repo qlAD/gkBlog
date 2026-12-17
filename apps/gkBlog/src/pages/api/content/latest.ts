@@ -1,3 +1,4 @@
+import { handleApiError, sendMethodNotAllowed } from "@/helpers/api-server";
 import { getNewPosts } from "@/lib/meta";
 
 import type { TApiResponse } from "@/types";
@@ -15,17 +16,15 @@ export default async function handler(
   >,
 ) {
   try {
-    if (req.method === "GET") {
-      const newPosts = await getNewPosts();
-
-      res.status(200).json(newPosts);
-    } else {
-      res.status(405).json({ message: "Method Not Allowed" });
+    if (req.method !== "GET") {
+      sendMethodNotAllowed(res);
+      return;
     }
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.log(err);
 
-    res.status(500).json({ message: "Internal Server Error" });
+    const newPosts = await getNewPosts();
+
+    res.status(200).json(newPosts);
+  } catch (err) {
+    handleApiError(res, err, "GET /api/content/latest");
   }
 }

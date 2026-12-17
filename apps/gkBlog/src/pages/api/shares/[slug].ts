@@ -1,47 +1,54 @@
 import { ContentType, ShareType } from "@prisma/client";
 import { z } from "zod";
 
+import {
+  handleApiError,
+  parseSlug,
+  sendMethodNotAllowed,
+} from "@/helpers/api-server";
 import { getSessionId } from "@/helpers/server";
 import { getSharesBy, setShare } from "@/lib/meta";
 
 import { MAX_SHARES_PER_SESSION } from "@/constants/app";
 
+import type { TApiResponse } from "@/types";
 import type { NextApiRequest, NextApiResponse } from "next";
+
+const payloadSchema = z.object({
+  contentType: z.nativeEnum(ContentType),
+  contentTitle: z.string().trim().min(1).max(300),
+  type: z.nativeEnum(ShareType),
+});
 
 export default async function handler(
   req: NextApiRequest,
-  res: NextApiResponse,
+  res: NextApiResponse<TApiResponse>,
 ) {
-  const slug = z.string().parse(req.query.slug);
-  const sessionId = getSessionId(req);
-
   try {
-    if (req.method === "POST") {
-      const contentType = z.nativeEnum(ContentType).parse(req.body.contentType);
-      const contentTitle = z.string().parse(req.body.contentTitle);
-      const type = z.nativeEnum(ShareType).parse(req.body.type);
-      const currentShares = await getSharesBy(slug, sessionId);
+    if (req.method !== "POST") {
+      sendMethodNotAllowed(res);
+      return;
+    }
 
-      if (currentShares < MAX_SHARES_PER_SESSION) {
-        await setShare({
-          slug,
-          contentType,
-          contentTitle,
-          sessionId,
-          type,
-        });
+    const slug = parseSlug(req.query.slug);
+    const sessionId = getSessionId(req);
+    const { contentType, contentTitle, type } = payloadSchema.parse(req.body);
+    const currentShares = await getSharesBy(slug, sessionId);
 
-        res.status(200).json({ message: "Success" });
-      } else {
-        res.status(403).json({ message: "Max limit reached" });
-      }
+    if (currentShares < MAX_SHARES_PER_SESSION) {
+      await setShare({
+        slug,
+        contentType,
+        contentTitle,
+        sessionId,
+        type,
+      });
+
+      res.status(200).json({ message: "Success" });
     } else {
-      res.status(405).json({ message: "Method Not Allowed" });
+      res.status(403).json({ message: "Max limit reached" });
     }
   } catch (err) {
-    // eslint-disable-next-line no-console
-    console.log(err);
-
-    res.status(500).json({ message: "Internal Server Error" });
+    handleApiError(res, err, `POST /api/shares/${String(req.query.slug)}`);
   }
 }
