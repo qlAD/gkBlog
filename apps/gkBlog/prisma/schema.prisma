@@ -17,6 +17,9 @@ model ContentMeta {
   shares    Share[]
   reactions Reaction[]
   createdAt DateTime   @default(now())
+
+  @@index([type, createdAt])
+  @@index([createdAt])
 }
 
 enum ContentType {
@@ -33,6 +36,9 @@ model View {
 
   contentId String      @db.ObjectId
   content   ContentMeta @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt])
+  @@index([sessionId, contentId])
 }
 
 model Share {
@@ -44,6 +50,9 @@ model Share {
 
   contentId String      @db.ObjectId
   content   ContentMeta @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt])
+  @@index([sessionId, contentId])
 }
 
 enum ShareType {
@@ -63,6 +72,10 @@ model Reaction {
 
   contentId String      @db.ObjectId
   content   ContentMeta @relation(fields: [contentId], references: [id], onDelete: Cascade)
+
+  @@index([contentId, createdAt])
+  @@index([sessionId, contentId])
+  @@index([contentId, section])
 }
 
 enum ReactionType {

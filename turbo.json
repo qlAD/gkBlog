@@ -22,6 +22,10 @@
     "start": {
       "cache": false,
       "dependsOn": ["^build"]
+    },
+    "test": {
+      "dependsOn": ["^build"],
+      "outputs": []
     }
   }
 }

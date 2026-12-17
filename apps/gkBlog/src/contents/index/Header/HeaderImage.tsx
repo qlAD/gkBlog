@@ -21,8 +21,22 @@ function HeaderImage() {
   const [isButtonVisible, setIsButtonVisible] = useState(false);
   const [isHovering, setIsHovering] = useState(false);
   const [isMenuVisible, setIsMenuVisible] = useState(false);
+  const [isPageVisible, setIsPageVisible] = useState(true);
   const hoverTimerRef = useRef(null);
   const animStateRef = useRef<AnimationState>({ clip: "idle", time: 0 });
+
+  useEffect(() => {
+    const handleVisibilityChange = () => {
+      setIsPageVisible(!document.hidden);
+    };
+
+    handleVisibilityChange();
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+    };
+  }, []);
 
   useEffect(() => {
     if (loaded) {
@@ -104,7 +118,12 @@ function HeaderImage() {
                 : "saturate(1.18) contrast(1.05) drop-shadow(0 0 12px rgba(255, 205, 140, 0.26))",
             }} // 禁用 Canvas 的鼠标事件，用 CSS 滤镜做调色与柔光
           >
-            <Canvas shadows camera={{ position: [0.2, -0.25, 5.7], fov: 50 }}>
+            <Canvas
+              shadows
+              dpr={[1, 1.5]}
+              frameloop={isPageVisible ? "always" : "never"}
+              camera={{ position: [0.2, -0.25, 5.7], fov: 50 }}
+            >
               <Suspense fallback={null}>
                 <MinecraftScene isDark={isDark} />
                 <AnimatedModel

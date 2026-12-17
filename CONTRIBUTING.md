@@ -62,6 +62,7 @@ See [Project.md](Project.md) for a detailed directory structure and [CLAUDE.md](
 pnpm dev          # Start dev server (all apps)
 pnpm build        # Production build
 pnpm lint         # Run linter
+pnpm test         # Run unit tests
 pnpm format       # Format code with Prettier
 pnpm clean        # Clean build outputs
 ```
@@ -70,6 +71,7 @@ For single-workspace commands:
 
 ```bash
 pnpm --filter gkblog lint:types    # TypeScript type check
+pnpm --filter gkblog test          # Run app unit tests (node --test)
 pnpm --filter gkblog analyze       # Bundle analysis
 ```
 
@@ -112,10 +114,16 @@ Post content in Markdown...
 
 ## Pull Request Guidelines
 
-1. Create a feature branch from `main`
+This repository follows GitFlow:
+
+- `feature/<slug>` branches start from `origin/develop` and open PRs against `develop`.
+- `release/<version>` branches open PRs against `main`, then merge back into `develop`.
+- `hotfix/<slug>` branches start from `origin/main` and open PRs against `main`, then merge back into `develop`.
+
+1. Fetch and create a branch from the right base branch (`git fetch origin`, then `git switch -c feature/<slug> origin/develop`)
 2. Make your changes
-3. Ensure the project builds: `pnpm build`
-4. Push and open a PR with a clear description
+3. Ensure lint, typecheck, tests, and build pass: `pnpm lint && pnpm --filter gkblog lint:types && pnpm test && pnpm build`
+4. Push and open a PR against `develop` (or `main` for release/hotfix) with a clear description
 5. Link any related issues
 
 ---

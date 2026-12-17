@@ -1,3 +1,4 @@
+import { handleApiError, sendMethodNotAllowed } from "@/helpers/api-server";
 import { getAllContentMeta } from "@/lib/meta";
 
 import type { TApiResponse, TContentMeta } from "@/types";
@@ -8,17 +9,15 @@ export default async function handler(
   res: NextApiResponse<Record<string, TContentMeta> | TApiResponse>,
 ) {
   try {
-    if (req.method === "GET") {
-      const result = await getAllContentMeta();
-
-      res.status(200).json(result);
-    } else {
-      res.status(405).json({ message: "Method Not Allowed" });
+    if (req.method !== "GET") {
+      sendMethodNotAllowed(res);
+      return;
     }
-  } catch (err) {
-    // eslint-disable-next-line no-console
-    console.log(err);
 
-    res.status(500).json({ message: "Internal Server Error" });
+    const result = await getAllContentMeta();
+
+    res.status(200).json(result);
+  } catch (err) {
+    handleApiError(res, err, "GET /api/content");
   }
 }

@@ -17,6 +17,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 pnpm dev          # Start all apps in dev mode (runs prisma generate first)
 pnpm build        # Build all apps (runs prisma generate first)
 pnpm lint         # Lint all apps
+pnpm test         # Run unit tests (node --test)
 pnpm format       # Format all files with Prettier
 pnpm start        # Start production server
 pnpm clean        # Clean all build outputs
@@ -25,6 +26,7 @@ pnpm clean        # Clean all build outputs
 Run commands for a single workspace from root: `pnpm --filter gkblog <script>`. Common scripts inside `apps/gkBlog`:
 - `db:generate` — `prisma generate`
 - `lint:types` — `tsc --noEmit`
+- `test` — `node --test`
 - `analyze` — build with `@next/bundle-analyzer` (set `ANALYZE=true`)
 
 ## Architecture

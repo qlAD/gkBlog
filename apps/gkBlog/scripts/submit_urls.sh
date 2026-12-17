@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # 配置参数
-RSS_PATH="https://gkblog.vercel.app/rss.xml"
+RSS_PATH="https://www.qladgk.com/rss.xml"
 MAX_URLS=10 # 限制只提交最新的 10 个URL到百度
 
 # 检查 API 环境变量

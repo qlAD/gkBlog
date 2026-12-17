@@ -14,7 +14,7 @@ A performant, full-stack blog starter kit built with <b>Next.js 15</b>, <b>MDX</
 
 ✨ Live Demo: <a href="https://www.qladgk.com">www.qladgk.com</a> ✨
 
-[![Deploy with Vercel](https://vercel.com/button?utm_source=busiyi&utm_campaign=oss)](https://vercel.com/new/clone?utm_source=busiyi&utm_campaign=oss&repository-url=https%3A%2F%2Fgithub.com%2FqlAD%2FgkBlog&env=DATABASE_URL%2CSALT_IP_ADDRESS%2CNEXT_PUBLIC_BAIDU_TONGJI%2CNEXT_PUBLIC_GOOGLE_ID)
+[![Deploy with Vercel](https://vercel.com/button?utm_source=busiyi&utm_campaign=oss)](https://vercel.com/new/clone?utm_source=busiyi&utm_campaign=oss&repository-url=https%3A%2F%2Fgithub.com%2FqlAD%2FgkBlog&env=DATABASE_URL%2CSALT_IP_ADDRESS%2CNEXT_PUBLIC_BAIDU_TONGJI)
 
 </div>
 
@@ -133,7 +133,6 @@ SALT_IP_ADDRESS = your-random-secret
 
 # Optional: analytics integrations
 NEXT_PUBLIC_BAIDU_TONGJI = xxxxxxxxxxxxxx    # Baidu Analytics
-NEXT_PUBLIC_GOOGLE_ID = xxxxxxxxxxxxxx        # Google Analytics
 NEXT_PUBLIC_CLARITY_TAG_ID = xxxxxxxxxxxxxx   # Microsoft Clarity
 NEXT_PUBLIC_TWIKOO_ENVID = xxxxxxxxxxxxxx     # Twikoo Comments
 ```
@@ -293,7 +292,6 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) for setup instructions and guidelines.
 | `DATABASE_URL` | MongoDB connection string | [MongoDB Atlas](https://www.mongodb.com/) (free tier) |
 | `SALT_IP_ADDRESS` | Salt for session ID hashing | Any random string you choose |
 | `NEXT_PUBLIC_BAIDU_TONGJI` | Baidu Analytics ID | [tongji.baidu.com](https://tongji.baidu.com/) |
-| `NEXT_PUBLIC_GOOGLE_ID` | Google Analytics ID | [analytics.google.com](https://analytics.google.com/) |
 | `NEXT_PUBLIC_CLARITY_TAG_ID` | Microsoft Clarity ID | [clarity.microsoft.com](https://clarity.microsoft.com/) |
 | `NEXT_PUBLIC_TWIKOO_ENVID` | Twikoo Comment System Env ID | [twikoo.js.org](https://twikoo.js.org/) |
 | `BAIDU_API_URL` | Baidu Search API URL | [ziyuan.baidu.com](https://ziyuan.baidu.com/) |
@@ -358,7 +356,6 @@ gkBlog 系统采用现代化的全栈技术架构，具体如下：
    DATABASE_URL = your-database-connection-string
    SALT_IP_ADDRESS = super-secret
    NEXT_PUBLIC_BAIDU_TONGJI = xxxxxxxxxxxxxx
-   NEXT_PUBLIC_GOOGLE_ID = xxxxxxxxxxxxxx
    NEXT_PUBLIC_CLARITY_TAG_ID = xxxxxxxxxxxxxx
    NEXT_PUBLIC_TWIKOO_ENVID = xxxxxxxxxxxxxx
    ```
@@ -391,7 +388,7 @@ gkBlog 系统采用现代化的全栈技术架构，具体如下：
 
 - **支持 Vercel 一键部署（海外用户推荐）**
 
-  [![Deploy with Vercel](https://vercel.com/button?utm_source=busiyi&utm_campaign=oss)](https://vercel.com/new/clone?utm_source=busiyi&utm_campaign=oss&repository-url=https%3A%2F%2Fgithub.com%2FqlAD%2FgkBlog&env=DATABASE_URL%2CSALT_IP_ADDRESS%2CNEXT_PUBLIC_BAIDU_TONGJI%2CNEXT_PUBLIC_GOOGLE_ID)
+  [![Deploy with Vercel](https://vercel.com/button?utm_source=busiyi&utm_campaign=oss)](https://vercel.com/new/clone?utm_source=busiyi&utm_campaign=oss&repository-url=https%3A%2F%2Fgithub.com%2FqlAD%2FgkBlog&env=DATABASE_URL%2CSALT_IP_ADDRESS%2CNEXT_PUBLIC_BAIDU_TONGJI)
 
 - **使用 Docker 部署（国内服务器推荐）**
 

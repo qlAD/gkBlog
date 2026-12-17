@@ -5,6 +5,42 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [Unreleased]
+
+### Added
+
+- CI workflow running lint, typecheck, unit tests, and build on pull requests
+- Shared API error handling for validation errors (400) and unexpected failures (500)
+- Security headers (CSP, HSTS, Referrer-Policy, Permissions-Policy, nosniff)
+- MongoDB indexes for content, views, shares, and reactions queries
+- Tests for API error helpers and session ID hashing
+
+### Changed
+
+- Homepage 3D scene is lazy-loaded on desktop only and pauses when the tab is hidden
+- Anonymous session IDs now use SHA-256 and trust the first `x-forwarded-for` hop
+- API payloads are validated with strict zod schemas
+- `lint:all` and `analyze` scripts use pnpm instead of yarn
+- Sitemap includes `lastmod` and excludes `/api/*`
+
+### Fixed
+
+- Search engine submission script points to `https://www.qladgk.com/rss.xml`
+- Removed unused dependencies and stale Google Analytics environment variables
+- Corrected Dockerfile Node.js version comment and CONTRIBUTING branch guidance
+
+## [2.3] — 2026-12-16
+
+### Added
+
+- Homepage Minecraft-style 3D scene with animated model and camera tracks
+- Noto Sans SC (思源黑体) for Chinese body text
+
+### Changed
+
+- Upgraded Next.js to 15.5.31 to address a Vercel security block
+- Updated dayjs and `@types/mdx`
+
 ## [2.2] — 2025-06
 
 ### Added

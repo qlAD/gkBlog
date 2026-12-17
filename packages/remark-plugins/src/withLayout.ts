@@ -1,10 +1,8 @@
-import path from "path";
-
 import {
   addContent,
   addImport,
-  getTableOfContents,
   getSeriesNavigationData,
+  getTableOfContents,
 } from "./utils";
 
 const extractSlugFromPath = (filePath: string): string => {
